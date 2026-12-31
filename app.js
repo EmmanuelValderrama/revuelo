@@ -526,8 +526,16 @@ function copy(e) {
 }
 addEventListener('copy', copy);
 addEventListener('cut', e => { if (copy(e)) removeSel(); });
+// En Linux el clic central también pega la selección; aquí solo desplaza el lienzo.
+let middleAt = -1e9;
+for (const t of ['mousedown', 'mouseup', 'auxclick']) view.addEventListener(t, e => {
+  if (e.button !== 1 || (editing && e.target.closest('[contenteditable]'))) return;
+  e.preventDefault(); middleAt = performance.now();
+});
 addEventListener('paste', e => {
-  if (typing()) return; const d = e.clipboardData;
+  if (typing()) return;
+  if (performance.now() - middleAt < 300) { e.preventDefault(); return; }
+  const d = e.clipboardData;
   if (clip && d.getData('application/x-revuelo') === clip.key) { e.preventDefault(); return paste(clip); }
   const f = [...d.files].filter(x => x.type.startsWith('image/')); if (f.length) { e.preventDefault(); return addImages(f); }
   const t = d.getData('text/plain').trim(); if (!t) return; e.preventDefault();
